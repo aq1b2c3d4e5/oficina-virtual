@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="only light">
+<title>Oficina virtual</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+<style>
+:root{
+  color-scheme:only light;
+  --azul:#2A3BC7; --muro:#EDE9F7; --tinta:#161B52; --mostaza:#E8AE3A;
+  --trabajando:#19B98A; --espera:#FFB81F; --bloqueo:#F0483E; --libre:#A9A6C9;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--azul);color:var(--tinta);
+  font-family:"Bricolage Grotesque",system-ui,sans-serif}
+#escena{position:fixed;inset:0;display:block;cursor:grab}
+#escena:active{cursor:grabbing}
+header{position:fixed;left:clamp(16px,3vw,40px);top:clamp(14px,3vw,32px);color:#fff;pointer-events:none;max-width:min(30rem,calc(100vw - 32px))}
+h1{margin:0;font-size:clamp(2rem,4.2vw,3.4rem);line-height:.95;font-weight:800;letter-spacing:-.03em}
+#resumen{position:fixed;left:clamp(16px,3vw,40px);bottom:clamp(16px,3vw,32px);margin:0;max-width:min(22rem,calc(100vw - 32px));font-size:clamp(1rem,1.5vw,1.2rem);line-height:1.3}
+#etiquetas{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.et{position:absolute;left:0;top:0;pointer-events:auto;border:0;cursor:pointer;background:var(--muro);color:var(--tinta);
+  font:inherit;padding:.3rem .65rem .35rem;border-radius:12px 12px 12px 3px;text-align:left;line-height:1.1;
+  box-shadow:0 3px 0 var(--tinta);white-space:nowrap;will-change:transform}
+.et{display:flex;align-items:center;gap:.4rem}
+.et b{font-size:.9rem;font-weight:800}
+.et i,#leyenda i{width:.7rem;height:.7rem;border-radius:50%;background:var(--c,var(--libre));flex:none}
+.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#leyenda{position:fixed;right:clamp(16px,3vw,40px);bottom:clamp(16px,3vw,32px);margin:0;padding:0;list-style:none;color:#fff;font-size:.95rem;line-height:1.5;pointer-events:none}
+#leyenda li{display:flex;align-items:center;gap:.45rem}
+.et[aria-pressed=true]{background:var(--mostaza)}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.panel{position:fixed;right:0;top:0;bottom:0;width:min(27rem,100vw);background:var(--muro);padding:1.25rem 1.25rem 1rem;
+  display:flex;flex-direction:column;border-left:6px solid var(--tinta);transition:transform .22s ease}
+.panel[hidden]{display:flex;transform:translateX(105%);visibility:hidden}
+.panel h2{margin:0 4.5rem 0 0;font-size:2rem;line-height:1;font-weight:800;letter-spacing:-.02em}
+.panel p{margin:.4rem 0 0;font-size:1rem;line-height:1.35}
+.panel h3{margin:.8rem 0 .3rem;font-size:1rem;font-weight:800}
+.panel ul{list-style:none;margin:0;padding:0}
+.panel li{padding:.4rem 0;border-top:2px solid #cfc9e6;line-height:1.3}
+.panel li small{display:block;font-size:.85rem;color:#464a7c}
+.panel details{margin-top:.6rem;max-height:22vh;overflow-y:auto}
+.panel summary{cursor:pointer;font-weight:600}
+.cerrar{position:absolute;right:1rem;top:1.1rem;background:var(--tinta);color:#fff;border:0;border-radius:8px;padding:.3rem .6rem;font:inherit;cursor:pointer}
+.cerrar:focus-visible,.panel textarea:focus-visible,.panel form button:focus-visible,.descarga:focus-visible{outline:3px solid var(--azul);outline-offset:1px}
+.mensajes{flex:1;min-height:0;overflow-y:auto;margin-top:.8rem;display:flex;flex-direction:column;gap:.5rem;padding:.25rem 2px}
+.msg{max-width:92%;padding:.55rem .75rem;border-radius:14px 14px 14px 3px;background:#fff;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere;align-self:flex-start}
+.msg.yo{background:var(--mostaza);border-radius:14px 14px 3px 14px;align-self:flex-end}
+.msg.espera{background:transparent;padding-left:0;font-weight:600;display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.msg.sistema{align-self:center;background:transparent;font-size:.9rem;font-weight:600;text-align:center}
+.msg.derivado{background:#D6E4FF}
+.btn-cancelar{background:var(--bloqueo);color:#fff;border:0;border-radius:8px;padding:.25rem .6rem;font:inherit;font-size:.9rem;font-weight:600;cursor:pointer}
+.btn-cancelar:focus-visible{outline:3px solid var(--azul);outline-offset:1px}
+.panel li .btn-cancelar{margin-top:.3rem}
+.msg small{display:block;font-size:.8rem;color:#464a7c;margin-top:.2rem}
+.msg.yo small{color:var(--tinta)}
+.msg strong{display:block;font-size:1.05rem;line-height:1.2}
+.msg .texto{margin-top:.35rem}
+.vacio{margin:auto;text-align:center;max-width:18rem}
+.descargas{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.55rem;white-space:normal}
+.descargas b{flex-basis:100%;font-weight:600;font-size:.9rem}
+.descarga{background:var(--tinta);color:#fff;text-decoration:none;padding:.3rem .65rem;border-radius:8px;font-weight:600}
+.descarga.otra{background:transparent;color:var(--tinta);box-shadow:inset 0 0 0 2px var(--tinta)}
+.panel form{display:flex;gap:.5rem;margin-top:.6rem;align-items:flex-end}
+.panel textarea{flex:1;resize:none;font:inherit;padding:.5rem .6rem;border:2px solid var(--tinta);border-radius:10px;background:#fff;color:var(--tinta)}
+.panel form button{background:var(--azul);color:#fff;border:0;border-radius:10px;padding:.6rem .8rem;font:inherit;font-weight:600;cursor:pointer}
+.panel form button:disabled{opacity:.5;cursor:default}
+.nota{font-size:.85rem!important;color:#464a7c}
+#c-error{color:#B3261E;font-weight:600}
+#c-error:empty{display:none}
+#acciones{position:fixed;right:clamp(16px,3vw,40px);top:clamp(14px,3vw,32px);display:flex;gap:.6rem}
+.btn-top{display:flex;align-items:center;gap:.5rem;background:var(--mostaza);color:var(--tinta);border:0;border-radius:12px;padding:.55rem .95rem;font:inherit;font-size:1.1rem;font-weight:800;cursor:pointer;box-shadow:0 3px 0 var(--tinta)}
+.btn-top:disabled{opacity:.55;cursor:default}
+#p-limpiar{margin-top:.7rem;background:var(--azul);color:#fff;border:0;border-radius:10px;padding:.6rem .8rem;font:inherit;font-weight:600;cursor:pointer}
+#p-limpiar:disabled{opacity:.5;cursor:default}
+#p-limpiar:focus-visible{outline:3px solid var(--mostaza);outline-offset:1px}
+#p-lista{gap:0}
+#p-mensaje{font-weight:600}
+#p-mensaje:empty{display:none}
+#insignia{background:var(--bloqueo);color:#fff;border-radius:999px;min-width:1.4rem;padding:0 .35rem;text-align:center;font-size:.9rem}
+#insignia[hidden]{display:none}
+#aviso{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--bloqueo);color:#fff;padding:.6rem 1rem;border-radius:10px;font-weight:600;max-width:calc(100vw - 32px)}
+#aviso[hidden]{display:none}
+@media (max-width:700px){
+  .panel{top:auto;left:0;width:100%;height:82vh;border-left:0;border-top:6px solid var(--tinta)}
+  .panel[hidden]{transform:translateY(105%)}
+  #acciones{left:16px;right:16px;top:60px;flex-wrap:wrap}
+  .btn-top{font-size:.95rem;padding:.4rem .7rem}
+  #leyenda{right:auto;left:16px;bottom:auto;top:112px;font-size:.85rem}
+  .et b{font-size:.85rem}
+}
+@media (prefers-reduced-motion:reduce){.panel{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="escena" aria-label="Maqueta 3D de la oficina con nueve agentes en sus escritorios"></canvas>
+<div id="etiquetas"></div>
+<header><h1>Oficina virtual</h1><p id="resumen" aria-live="polite">Leyendo el tablero…</p></header>
+<ul id="leyenda" aria-label="Significado de los colores">
+  <li><i style="--c:var(--trabajando)"></i>Trabajando</li>
+  <li><i style="--c:var(--espera)"></i>Espera tu aprobación</li>
+  <li><i style="--c:var(--bloqueo)"></i>Bloqueado</li>
+  <li><i style="--c:#6C8BFF"></i>Tareas por partir</li>
+  <li><i style="--c:var(--libre)"></i>Libre</li>
+</ul>
+<div id="acciones">
+  <button id="btn-bandeja" class="btn-top">Revisar bandeja</button>
+  <button id="btn-pizarra" class="btn-top">Pizarra</button>
+  <button id="btn-entregas" class="btn-top">Entregas <span id="insignia" hidden></span></button>
+</div>
+<aside id="ficha" class="panel" hidden aria-label="Chat con el agente">
+  <button id="cerrar" class="cerrar">Cerrar</button>
+  <h2 id="f-nombre"></h2><p id="f-rol"></p><p id="f-estado"></p>
+  <details><summary>Tareas y actividad</summary>
+    <h3>Tareas</h3><ul id="f-tareas"></ul>
+    <h3>Lo último que hizo</h3><ul id="f-bitacora"></ul>
+  </details>
+  <div id="c-mensajes" class="mensajes" aria-live="polite"></div>
+  <p id="c-error" role="alert"></p>
+  <form id="c-form">
+    <textarea id="c-texto" rows="2" maxlength="4000" aria-label="Mensaje para el agente" placeholder="Escribe tu mensaje"></textarea>
+    <button id="c-enviar">Enviar</button>
+  </form>
+  <p class="nota" id="c-nota"></p>
+</aside>
+<aside id="pizarra" class="panel" hidden aria-label="Pizarra de tareas">
+  <button id="p-cerrar" class="cerrar">Cerrar</button>
+  <h2>Pizarra</h2>
+  <p id="p-resumen"></p>
+  <div id="p-lista" class="mensajes"></div>
+  <p id="p-mensaje" role="status"></p>
+  <button id="p-limpiar">Limpiar terminadas</button>
+  <p class="nota">Guarda lo terminado en un archivo. Las tareas activas no se tocan.</p>
+</aside>
+<aside id="entregas" class="panel" hidden aria-label="Entregas">
+  <button id="e-cerrar" class="cerrar">Cerrar</button>
+  <h2>Entregas</h2>
+  <p>Las respuestas e informes de lo que pidas en la terminal.</p>
+  <div id="e-lista" class="mensajes"></div>
+</aside>
+<div id="aviso" role="alert" hidden></div>
+
+<script type="module">
+const aviso = document.getElementById('aviso');
+const avisar = t => { aviso.textContent = t; aviso.hidden = !t; };
+let THREE, OrbitControls;
+try {
+  THREE = await import('three');
+  ({ OrbitControls } = await import('three/addons/controls/OrbitControls.js'));
+} catch { avisar('No se pudo cargar el motor 3D. Revisa tu conexión a internet y recarga la página.'); throw new Error('three'); }
+
+const DEMO = new URLSearchParams(location.search).has('demo');
+const MOV = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ESTADOS = {
+  trabajando:{t:'Trabajando',c:'#19B98A'}, coordinando:{t:'Coordinando',c:'#19B98A'},
+  espera:{t:'Espera tu aprobación',c:'#FFB81F'}, bloqueado:{t:'Bloqueado',c:'#F0483E'},
+  pendiente:{t:'Tiene tareas por partir',c:'#6C8BFF'}, libre:{t:'Libre',c:'#A9A6C9'}
+};
+const AGENTES = [
+  {id:'jefe',nombre:'Jefe',rol:'Reparte las tareas, lleva el tablero y te pide aprobaciones.',x:0,z:-3.3,giro:0,color:0xE8AE3A,pantalla:'tablero'},
+  {id:'operador-alumnos',nombre:'Moodle alumnos',rol:'Carga alumnos al campus y los matricula en cursos.',x:-9.6,z:0,giro:Math.PI,color:0xF2703F,pantalla:'personas'},
+  {id:'operador-evaluaciones',nombre:'Moodle evaluaciones',rol:'Revisa y arregla evaluaciones que ya están en Moodle.',x:-3.2,z:0,giro:Math.PI,color:0xE55A2B,pantalla:'quiz'},
+  {id:'operador-aulas',nombre:'Moodle aulas',rol:'Arma asignaturas nuevas o rediseños: curso, evaluaciones y todo tipo de recursos.',x:3.2,z:0,giro:Math.PI,color:0xD9482B,pantalla:'aula'},
+  {id:'operador-clonacion',nombre:'Moodle clonación',rol:'Clona cursos y verifica que queden completos.',x:9.6,z:0,giro:Math.PI,color:0xF58A5C,pantalla:'clon'},
+  {id:'encargado-excel',nombre:'Excel',rol:'Marca si los recursos se subieron a SharePoint y a Moodle.',x:-9.6,z:4.8,giro:Math.PI,color:0x1FA971,pantalla:'grilla'},
+  {id:'monitor-hubspot',nombre:'HubSpot',rol:'Analiza los tickets, propone a quién derivarlos y, al terminar, deja una nota y devuelve el ticket a quien lo creó.',x:-3.2,z:4.8,giro:Math.PI,color:0xB565D9,pantalla:'lista'},
+  {id:'encargado-correo',nombre:'Correo',rol:'Lee correos, clasifica solicitudes y responde al terminar la tarea.',x:3.2,z:4.8,giro:Math.PI,color:0x4C9BE8,pantalla:'sobre'},
+  {id:'operador-softland',nombre:'Softland',rol:'Recibe solicitudes de Correo, Teams o HubSpot, arma el CSV, carga alumnos y verifica la carga.',x:9.6,z:4.8,giro:Math.PI,color:0x2FB6C4,pantalla:'externa'},
+  {id:'encargado-teams',nombre:'Teams',rol:'Revisa chats y Planner de Teams, clasifica solicitudes y responde por Teams al terminar.',x:-7,z:-3.3,giro:0,color:0x6264A7,pantalla:'sobre'}
+];
+
+/* Escena */
+const lienzo = document.getElementById('escena');
+const render = new THREE.WebGLRenderer({canvas:lienzo,antialias:true});
+render.setPixelRatio(Math.min(devicePixelRatio,2));
+render.shadowMap.enabled = true; render.shadowMap.type = THREE.PCFSoftShadowMap;
+const escena = new THREE.Scene(); escena.background = new THREE.Color(0x2A3BC7);
+const cam = new THREE.OrthographicCamera(-1,1,1,-1,.1,120);
+cam.position.set(15,14,18);
+const ctrl = new OrbitControls(cam,lienzo);
+ctrl.target.set(0,1.2,.2); ctrl.enablePan=false; ctrl.enableDamping=true; ctrl.dampingFactor=.08;
+ctrl.minPolarAngle=.55; ctrl.maxPolarAngle=1.25; ctrl.minAzimuthAngle=-.15; ctrl.maxAzimuthAngle=1.35; ctrl.minZoom=.7; ctrl.maxZoom=2.6;
+
+escena.add(new THREE.HemisphereLight(0xffffff,0x8088d8,1.9));
+const sol = new THREE.DirectionalLight(0xfff4e0,2.1); sol.position.set(9,18,10); sol.castShadow=true;
+sol.shadow.mapSize.set(2048,2048); Object.assign(sol.shadow.camera,{left:-22,right:22,top:22,bottom:-22,far:60}); sol.shadow.bias=-.0006; escena.add(sol);
+
+const mat = (color,o={}) => new THREE.MeshStandardMaterial({color,roughness:.75,flatShading:true,...o});
+function caja(w,h,d,color,x=0,y=0,z=0,p=escena){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),typeof color==='number'?mat(color):color);
+  m.position.set(x,y,z); m.castShadow=m.receiveShadow=true; p.add(m); return m;
+}
+const PISO=0xD7D1EC, MURO=0xEDE9F7, MADERA=0xC98F3E, TINTA=0x161B52;
+
+/* Sala */
+caja(26.4,.6,15.4,PISO,0,-.3,.2);
+for(let i=-13;i<13;i+=2) for(let j=-7;j<6;j+=2) if((i+j+24)%4===0) caja(2,.02,2,0xCBC4E5,i+1,.01,j+1);
+caja(26.4,5,.35,MURO,0,2.5,-7.4);
+caja(.35,5,15.4,MURO,-13.1,2.5,.2);
+caja(26.5,.3,.45,TINTA,0,.15,-7.3); caja(.45,.3,15.4,TINTA,-13,.15,.2);
+for(const z of [-4,.2,4.4]){
+  caja(.08,2.4,3,new THREE.MeshBasicMaterial({color:0x9FD4FF}),-12.9,2.9,z);
+  caja(.1,.12,3.2,0xffffff,-12.87,4.15,z); caja(.1,.12,3.2,0xffffff,-12.87,1.65,z); caja(.1,2.4,.1,0xffffff,-12.87,2.9,z);
+}
+caja(6.4,.03,4.2,0xE8AE3A,0,.03,-3.3);
+caja(24.8,.03,3.7,0xF6B99A,0,.03,.85);
+function planta(x,z){
+  const g=new THREE.Group(); g.position.set(x,0,z); escena.add(g);
+  caja(.8,.8,.8,0xF2703F,0,.4,0,g);
+  [[0,1.5,0,.75],[.35,1.15,.2,.5],[-.3,1.25,-.2,.55],[0,2.15,.1,.42]].forEach(([a,b,c,r])=>{
+    const h=new THREE.Mesh(new THREE.IcosahedronGeometry(r,0),mat(0x1F8F68)); h.position.set(a,b,c); h.castShadow=true; g.add(h);
+  });
+}
+planta(11.9,-6.3); planta(-12,6.9);
+
+/* Tablero de pared */
+const tabCanvas=document.createElement('canvas'); tabCanvas.width=1280; tabCanvas.height=480;
+const tabTex=new THREE.CanvasTexture(tabCanvas); tabTex.colorSpace=THREE.SRGBColorSpace; tabTex.anisotropy=8;
+caja(8.8,3.5,.14,TINTA,3,3,-7.17);
+const tabMesh=new THREE.Mesh(new THREE.PlaneGeometry(8.5,3.2),new THREE.MeshBasicMaterial({map:tabTex})); tabMesh.position.set(3,3,-7.09); escena.add(tabMesh);
+const COLOR_NOTA={'en-curso':'#7FE3C4','esperando-aprobacion':'#FFD56B','bloqueada':'#FF9188','pendiente':'#BFD0FF','hecha':'#DDD9EE','cancelada':'#ECECEC'};
+function envolver(c,t,ancho,max){
+  const lineas=[]; let l='';
+  for(const p of t.split(/\s+/)){ const n=l?l+' '+p:p; if(c.measureText(n).width>ancho&&l){lineas.push(l);l=p;} else l=n; if(lineas.length>=max) break; }
+  if(lineas.length<max&&l) lineas.push(l);
+  return lineas;
+}
+function dibujarTablero(tareas){
+  const c=tabCanvas.getContext('2d'), f='"Bricolage Grotesque",sans-serif';
+  c.fillStyle='#F7F5FD'; c.fillRect(0,0,1280,480);
+  const ord={'bloqueada':0,'esperando-aprobacion':1,'en-curso':2,'pendiente':3,'hecha':4,'cancelada':5};
+  const lista=[...tareas].sort((a,b)=>(ord[a.estado]??5)-(ord[b.estado]??5)).slice(0,10);
+  if(!lista.length){ c.fillStyle='#161B52'; c.font=`800 62px ${f}`; c.textAlign='center'; c.fillText('Sin tareas por ahora',640,255); c.textAlign='left'; }
+  lista.forEach((t,i)=>{
+    const x=24+(i%5)*250, y=20+Math.floor(i/5)*228;
+    c.fillStyle=COLOR_NOTA[t.estado]||'#EEE'; c.fillRect(x,y,232,212);
+    c.fillStyle='#161B52'; c.font=`800 38px ${f}`; c.fillText(t.id,x+16,y+48);
+    c.font=`400 29px ${f}`; envolver(c,t.tarea,200,4).forEach((l,n)=>c.fillText(l,x+16,y+92+n*34));
+  });
+  tabTex.needsUpdate=true;
+}
+
+/* Pantallas */
+function texturaPantalla(tipo){
+  const k=document.createElement('canvas'); k.width=256;k.height=160; const c=k.getContext('2d');
+  c.fillStyle='#fff'; c.fillRect(0,0,256,160); c.fillStyle='#161B52'; c.strokeStyle='#161B52'; c.lineWidth=5;
+  if(tipo==='quiz') for(let i=0;i<4;i++){ c.strokeRect(22,18+i*36,20,20); c.fillRect(56,24+i*36,150-i*18,9); }
+  if(tipo==='grilla'){ for(let x=20;x<=236;x+=54){c.beginPath();c.moveTo(x,18);c.lineTo(x,142);c.stroke();} for(let y=18;y<=142;y+=31){c.beginPath();c.moveTo(20,y);c.lineTo(236,y);c.stroke();} }
+  if(tipo==='sobre'){ c.strokeRect(48,32,160,96); c.beginPath(); c.moveTo(48,32); c.lineTo(128,92); c.lineTo(208,32); c.stroke(); }
+  if(tipo==='lista') for(let i=0;i<4;i++){ c.beginPath(); c.arc(32,32+i*32,9,0,7); c.fill(); c.fillRect(54,27+i*32,170-(i%2)*44,10); }
+  if(tipo==='personas') [46,128,210].forEach(x=>{ c.beginPath(); c.arc(x,54,20,0,7); c.fill(); c.beginPath(); c.arc(x,124,34,Math.PI,0); c.fill(); });
+  if(tipo==='aula') [0,1,2].forEach(i=>{ c.strokeRect(36,18+i*44,184,36); c.fillRect(48,31+i*44,26,10); c.fillRect(86,31+i*44,112-i*26,10); });
+  if(tipo==='clon'){ c.strokeRect(34,28,110,84); c.strokeRect(112,58,110,84); }
+  if(tipo==='externa'){ c.beginPath(); c.arc(128,80,60,0,7); c.moveTo(68,80); c.lineTo(188,80); c.moveTo(128,20); c.lineTo(128,140); c.stroke(); c.beginPath(); c.ellipse(128,80,28,60,0,0,7); c.stroke(); }
+  if(tipo==='tablero') [24,98,172].forEach((x,j)=>{ c.strokeRect(x,18,60,124); for(let i=0;i<3-j;i++) c.fillRect(x+10,30+i*34,40,24); });
+  const t=new THREE.CanvasTexture(k); t.colorSpace=THREE.SRGBColorSpace; return t;
+}
+
+/* Reels del celular */
+const REELS=[['#FF4F8B','#FFB347'],['#23C6C8','#2B5BD7'],['#8E44FF','#FF5FA2'],['#FFD23F','#FF6B35'],['#19B98A','#0B6E99'],['#F0483E','#6A1B9A']].map(([a,b],i)=>{
+  const k=document.createElement('canvas'); k.width=96;k.height=168; const c=k.getContext('2d');
+  const g=c.createLinearGradient(0,0,0,168); g.addColorStop(0,a); g.addColorStop(1,b); c.fillStyle=g; c.fillRect(0,0,96,168);
+  c.fillStyle='rgba(255,255,255,.92)';
+  if(i%3===0){ c.beginPath(); c.arc(48,72,26,0,7); c.fill(); }
+  else if(i%3===1){ c.beginPath(); c.moveTo(34,48); c.lineTo(34,100); c.lineTo(74,74); c.fill(); }
+  else { c.beginPath(); c.moveTo(48,100); c.bezierCurveTo(10,70,28,40,48,60); c.bezierCurveTo(68,40,86,70,48,100); c.fill(); }
+  c.fillRect(10,138,56,7); c.fillRect(10,150,36,7);
+  const t=new THREE.CanvasTexture(k); t.colorSpace=THREE.SRGBColorSpace; return t;
+});
+
+/* Agentes */
+const capa=document.getElementById('etiquetas');
+function crearAgente(a){
+  const g=new THREE.Group(); g.position.set(a.x,0,a.z); g.rotation.y=a.giro; escena.add(g);
+  caja(2.9,.14,1.3,MADERA,0,1.05,0,g);
+  [[-1.3,-.5],[1.3,-.5],[-1.3,.5],[1.3,.5]].forEach(([x,z])=>caja(.12,1,.12,TINTA,x,.5,z,g));
+  caja(.5,.05,.3,TINTA,0,1.14,.25,g); caja(.1,.3,.1,TINTA,0,1.3,.25,g);
+  caja(1.3,.82,.08,TINTA,0,1.82,.25,g);
+  const sm=new THREE.MeshBasicMaterial({map:texturaPantalla(a.pantalla),color:0xA9A6C9});
+  const scr=new THREE.Mesh(new THREE.PlaneGeometry(1.18,.7),sm); scr.position.set(0,1.82,.205); scr.rotation.y=Math.PI; g.add(scr);
+  caja(.8,.04,.28,0xF7F5FD,0,1.14,-.3,g);
+  // silla
+  const silla=new THREE.Group(); silla.position.set(0,.72,-1.05); g.add(silla);
+  caja(.9,.12,.9,TINTA,0,0,0,silla); caja(.9,.9,.12,TINTA,0,.48,-.45,silla); caja(.14,.68,.14,TINTA,0,.35,-1.05,g); caja(.9,.08,.14,TINTA,0,.05,-1.05,g); caja(.14,.08,.9,TINTA,0,.05,-1.05,g);
+  // cuerpo
+  const cuerpo=new THREE.Group(); cuerpo.position.set(0,.8,-1); g.add(cuerpo);
+  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.36,.45,4,10),mat(a.color)); torso.position.y=.55; torso.castShadow=true; cuerpo.add(torso);
+  const cabeza=new THREE.Group(); cabeza.position.y=1.42; cuerpo.add(cabeza);
+  const cara=new THREE.Mesh(new THREE.IcosahedronGeometry(.34,1),mat(0xF3C9A5)); cara.castShadow=true; cabeza.add(cara);
+  [-.13,.13].forEach(x=>{const o=new THREE.Mesh(new THREE.SphereGeometry(.05,8,8),mat(TINTA)); o.position.set(x,.05,.3); cabeza.add(o);});
+  const pelo=new THREE.Mesh(new THREE.SphereGeometry(.36,12,8,0,6.3,0,1.4),mat(0x3A2A50)); pelo.position.y=.05; cabeza.add(pelo);
+  if(a.id==='jefe') caja(.13,.5,.04,0xF0483E,0,.62,.36,cuerpo);
+  const brazo=lado=>{ const b=new THREE.Group(); b.position.set(lado*.46,.9,0); cuerpo.add(b); caja(.17,.72,.17,a.color,0,-.33,0,b); const m=new THREE.Mesh(new THREE.SphereGeometry(.11,8,8),mat(0xF3C9A5)); m.position.y=-.72; b.add(m); return b; };
+  const bi=brazo(-1), bd=brazo(1);
+  const tel=new THREE.Group(); tel.position.set(0,.8,.62); tel.rotation.x=.55; tel.scale.setScalar(1.3); tel.visible=false; cuerpo.add(tel);
+  caja(.38,.66,.05,TINTA,0,0,0,tel);
+  const telM=new THREE.MeshBasicMaterial({map:REELS[0]});
+  const telS=new THREE.Mesh(new THREE.PlaneGeometry(.33,.6),telM); telS.position.z=-.03; telS.rotation.y=Math.PI; tel.add(telS);
+  // Piernas: solo se ven cuando se levanta a hacer sentadillas.
+  const piernas=[-1,1].map(lado=>{
+    const muslo=new THREE.Group(); muslo.position.set(lado*.19,0,0); muslo.visible=false; cuerpo.add(muslo);
+    caja(.22,.5,.22,TINTA,0,-.25,0,muslo);
+    const rodilla=new THREE.Group(); rodilla.position.y=-.5; muslo.add(rodilla);
+    caja(.2,.5,.2,TINTA,0,-.25,0,rodilla);
+    return {muslo,rodilla};
+  });
+  const luzM=new THREE.MeshBasicMaterial({color:0xA9A6C9});
+  const luz=new THREE.Mesh(new THREE.OctahedronGeometry(.2),luzM); luz.position.set(0,3.25,-1); g.add(luz);
+  g.traverse(o=>o.userData.agente=a.id);
+  const et=document.createElement('button'); et.className='et'; et.setAttribute('aria-pressed','false');
+  const b=document.createElement('b'); b.textContent=a.nombre; const s=document.createElement('span'), i=document.createElement('i'), tx=document.createElement('em'); tx.style.fontStyle='normal';
+  s.className='oculto'; s.append(tx); et.append(i,b,s); capa.append(et); et.onclick=()=>seleccionar(a.id);
+  return Object.assign(a,{g,sm,luz,luzM,cabeza,cuerpo,bi,bd,tel,telM,silla,piernas,et,dot:i,tx,estado:'libre',ancla:new THREE.Vector3()});
+}
+AGENTES.forEach(crearAgente);
+const porId=Object.fromEntries(AGENTES.map(a=>[a.id,a]));
+
+/* Datos */
+let datos={tareas:[],bitacora:[],entregas:[]}, firma='', ultima=null, primera=true, seleccionado=null;
+const EJEMPLO={tareas:[
+  {id:'T-001',tarea:'Revisar tickets urgentes',responsable:'monitor-hubspot',estado:'en-curso'},
+  {id:'T-002',tarea:'Cargar evaluación de ejemplo',responsable:'operador-evaluaciones',estado:'esperando-aprobacion'},
+  {id:'T-005',tarea:'Clonar curso de ejemplo',responsable:'operador-clonacion',estado:'en-curso'},
+  {id:'T-006',tarea:'Revisar listado de alumnos',responsable:'operador-alumnos',estado:'en-curso'},
+  {id:'T-007',tarea:'Preparar CSV de alumnos',responsable:'operador-softland',estado:'pendiente'},
+  {id:'T-008',tarea:'Cargar recursos de aula nueva',responsable:'operador-aulas',estado:'en-curso'},
+  {id:'T-003',tarea:'Registrar avance del período',responsable:'encargado-excel',estado:'bloqueada'},
+  {id:'T-004',tarea:'Preparar respuesta a coordinación',responsable:'encargado-correo',estado:'pendiente'}],
+  bitacora:[{fecha:'Ejemplo',id:'T-002',agente:'operador-evaluaciones',texto:'Evaluación creada oculta para revisión'}],
+  entregas:[{id:'demo',titulo:'Respuesta de ejemplo',agente:'jefe',fecha:'Ejemplo',texto:'Aquí aparecerá la respuesta a lo que pidas en la terminal, con sus descargas cuando sea un informe.',adjuntos:[],faltantes:[]}]};
+const de=(t,id)=>(t.responsable||'').includes(id);
+function calcularEstado(a){
+  const m=datos.tareas.filter(t=>de(t,a.id)), hay=e=>m.some(t=>t.estado===e);
+  if(hay('bloqueada')) return 'bloqueado';
+  if(hay('esperando-aprobacion')) return 'espera';
+  if(hay('en-curso')||datos.chat?.ocupados?.includes(a.id)) return 'trabajando';
+  if(a.id==='jefe'&&datos.tareas.some(t=>['en-curso','esperando-aprobacion','bloqueada'].includes(t.estado))) return 'coordinando';
+  if(hay('pendiente')) return 'pendiente';
+  return 'libre';
+}
+function resumen(){
+  const n=e=>datos.tareas.filter(t=>t.estado===e).length, p=[];
+  if(n('en-curso')) p.push(`${n('en-curso')} en curso`);
+  if(n('esperando-aprobacion')) p.push(`${n('esperando-aprobacion')} ${n('esperando-aprobacion')>1?'esperan':'espera'} tu aprobación`);
+  if(n('bloqueada')) p.push(`${n('bloqueada')} ${n('bloqueada')>1?'bloqueadas':'bloqueada'}`);
+  if(n('pendiente')) p.push(`${n('pendiente')} por partir`);
+  const texto=p.length?p.join(', ')+'.':datos.tareas.length?'Todas las tareas están hechas.':'El tablero está vacío. Haz clic en un agente para pedirle una tarea.';
+  document.getElementById('resumen').textContent=(DEMO?'Datos de ejemplo. ':'')+texto;
+}
+function aplicar(){
+  AGENTES.forEach(a=>{ a.estado=calcularEstado(a); const e=ESTADOS[a.estado]; a.dot.style.setProperty('--c',e.c); a.tx.textContent=e.t; a.et.title=e.t; a.luzM.color.set(e.c); a.sm.color.set(a.estado==='libre'?'#8f8db3':'#ffffff'); });
+  resumen(); dibujarTablero(datos.tareas); pintarEntregas(); pintarPizarra(); if(seleccionado) llenarFicha(seleccionado);
+}
+const lista=(el,items,vacio)=>{ el.replaceChildren(); if(!items.length){const li=document.createElement('li'); li.textContent=vacio; el.append(li); return;} items.forEach(([a,b])=>{const li=document.createElement('li'); li.textContent=a; const s=document.createElement('small'); s.textContent=b; li.append(s); el.append(li);}); };
+const NOM={'en-curso':'En curso','esperando-aprobacion':'Espera tu aprobación','bloqueada':'Bloqueada','pendiente':'Por partir','hecha':'Hecha','cancelada':'Cancelada'};
+const ACTIVAS=['en-curso','esperando-aprobacion','bloqueada','pendiente'];
+async function pedirCancelacion(url){
+  try{ const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}); const d=await r.json(); chatError.textContent=r.ok?'':(d.error||''); pizarraMensaje.textContent=r.ok?(d.mensaje||''):(d.error||''); }
+  catch{ chatError.textContent=pizarraMensaje.textContent='No se pudo cancelar. Revisa que la ventana de la oficina siga abierta.'; }
+  chatFirma=''; await consultar();
+}
+function botonCancelar(texto,url){ const b=document.createElement('button'); b.type='button'; b.className='btn-cancelar'; b.textContent=texto; b.onclick=()=>{ b.disabled=true; pedirCancelacion(url); }; return b; }
+function pintarTareas(el,tareas){
+  el.replaceChildren();
+  if(!tareas.length){ const li=document.createElement('li'); li.textContent='Sin tareas asignadas.'; el.append(li); return; }
+  tareas.forEach(t=>{ const li=document.createElement('li'); li.textContent=t.tarea; const s=document.createElement('small'); s.textContent=`${t.id}, ${NOM[t.estado]||t.estado}`; li.append(s); if(!DEMO&&ACTIVAS.includes(t.estado)) li.append(botonCancelar('Cancelar tarea',`/tarea/${t.id}/cancelar`)); el.append(li); });
+}
+function llenarFicha(id){
+  const a=porId[id];
+  document.getElementById('f-nombre').textContent=a.nombre; document.getElementById('f-rol').textContent=a.rol;
+  document.getElementById('f-estado').textContent='Ahora: '+ESTADOS[a.estado].t+'.';
+  pintarTareas(document.getElementById('f-tareas'),datos.tareas.filter(t=>de(t,id)));
+  lista(document.getElementById('f-bitacora'),datos.bitacora.filter(b=>(b.agente||'').includes(id)).slice(-6).reverse().map(b=>[b.texto,`${b.fecha}, ${b.id}`]),'Todavía sin actividad.');
+}
+const ficha=document.getElementById('ficha');
+function seleccionar(id){
+  seleccionado=id; AGENTES.forEach(a=>a.et.setAttribute('aria-pressed',a.id===id));
+  if(id){ panelEntregas.hidden=true; panelPizarra.hidden=true; llenarFicha(id); prepararChat(id); ficha.hidden=false; chatTexto.focus({preventScroll:true}); } else ficha.hidden=true;
+}
+document.getElementById('cerrar').onclick=()=>{const p=seleccionado; seleccionar(null); porId[p]?.et.focus();};
+addEventListener('keydown',e=>{ if(e.key!=='Escape') return; if(seleccionado) document.getElementById('cerrar').click(); else if(!panelEntregas.hidden) document.getElementById('e-cerrar').click(); else if(!panelPizarra.hidden) document.getElementById('p-cerrar').click(); });
+
+/* Chat con cada agente */
+const chatLista=document.getElementById('c-mensajes'), chatTexto=document.getElementById('c-texto'), chatEnviar=document.getElementById('c-enviar'), chatError=document.getElementById('c-error');
+let chatFirma='';
+const burbuja=(clase,texto,pie)=>{ const d=document.createElement('div'); d.className='msg '+clase; d.textContent=texto; if(pie){const s=document.createElement('small'); s.textContent=pie; d.append(s);} return d; };
+const vacio=t=>{ const p=document.createElement('p'); p.className='vacio'; p.textContent=t; return p; };
+function prepararChat(id){
+  chatFirma=''; chatError.textContent=''; chatTexto.value=''; chatLista.replaceChildren();
+  chatTexto.disabled=chatEnviar.disabled=DEMO;
+  document.getElementById('c-nota').textContent=DEMO?'El chat no envía mensajes en los datos de ejemplo.':'Pídele tareas aquí. Antes de un cambio importante te pedirá confirmación.';
+  document.querySelector('#ficha details').open=datos.tareas.some(t=>de(t,id)&&ACTIVAS.includes(t.estado));
+  if(DEMO) chatLista.append(vacio('Abre la oficina sin datos de ejemplo para conversar.')); else cargarChat();
+}
+async function cargarChat(){
+  if(!seleccionado||DEMO) return;
+  const id=seleccionado;
+  try{
+    const r=await fetch('/chat/'+id,{cache:'no-store'}); if(!r.ok||id!==seleccionado) return;
+    const d=await r.json(), f=JSON.stringify(d); if(f===chatFirma) return; chatFirma=f;
+    chatLista.replaceChildren(...d.mensajes.map(m=>m.de==='sistema'?burbuja('sistema',m.texto):m.de==='derivacion'?burbuja('derivado',m.texto,`Derivado por ${porId[m.desde]?.nombre||m.desde}, ${m.fecha}`):burbuja(m.de==='yo'?'yo':'',m.texto,m.fecha)));
+    if(d.estado){ const b=burbuja('espera',d.estado==='en-fila'?'En espera de turno.':'Trabajando…'); b.append(botonCancelar('Cancelar',`/chat/${id}/cancelar`)); chatLista.append(b); }
+    if(!chatLista.children.length) chatLista.append(vacio(`Escríbele a ${porId[id].nombre}.`));
+    chatLista.scrollTop=chatLista.scrollHeight;
+  }catch{}
+}
+async function enviarChat(e){
+  e.preventDefault();
+  const texto=chatTexto.value.trim(); if(!texto||!seleccionado||DEMO||chatEnviar.disabled) return;
+  chatEnviar.disabled=true; chatError.textContent='';
+  try{
+    const r=await fetch('/chat/'+seleccionado,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({texto})});
+    const d=await r.json(); if(!r.ok) throw new Error(d.error);
+    chatTexto.value=''; await cargarChat();
+  }catch(err){ chatError.textContent=err.message&&err.name==='Error'?err.message:'No se pudo enviar. Revisa que la ventana de la oficina siga abierta.'; }
+  finally{ chatEnviar.disabled=false; }
+}
+document.getElementById('c-form').addEventListener('submit',enviarChat);
+chatTexto.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); document.getElementById('c-form').requestSubmit(); } });
+
+/* Pizarra */
+const panelPizarra=document.getElementById('pizarra'), listaPizarra=document.getElementById('p-lista'), pizarraMensaje=document.getElementById('p-mensaje'), btnLimpiar=document.getElementById('p-limpiar');
+const GRUPOS=[['Esperan tu aprobación',['esperando-aprobacion']],['Bloqueadas',['bloqueada']],['Por partir',['pendiente']],['Terminadas',['hecha','cancelada']]];
+const nombreAgente=r=>AGENTES.find(a=>(r||'').includes(a.id))?.nombre||r;
+function itemPizarra(texto,detalle,boton){ const li=document.createElement('li'); li.textContent=texto; const s=document.createElement('small'); s.textContent=detalle; li.append(s); if(boton) li.append(boton); return li; }
+function grupoPizarra(titulo,items){ const h=document.createElement('h3'); h.textContent=`${titulo} (${items.length})`; const u=document.createElement('ul'); u.append(...items); listaPizarra.append(h,u); }
+function pintarPizarra(){
+  const tareas=datos.tareas, boton=t=>DEMO?null:botonCancelar('Cancelar tarea',`/tarea/${t.id}/cancelar`);
+  const enCurso=tareas.filter(t=>t.estado==='en-curso');
+  const enChat=(datos.chat?.ocupados||[]).filter(id=>!enCurso.some(t=>de(t,id)));
+  listaPizarra.replaceChildren();
+  const ejecucion=[...enCurso.map(t=>itemPizarra(t.tarea,`${t.id}, ${nombreAgente(t.responsable)}`,boton(t))),...enChat.map(id=>itemPizarra('Atendiendo un mensaje en su chat',porId[id].nombre,botonCancelar('Cancelar',`/chat/${id}/cancelar`)))];
+  if(ejecucion.length) grupoPizarra('En ejecución',ejecucion);
+  GRUPOS.forEach(([titulo,estados])=>{ const g=tareas.filter(t=>estados.includes(t.estado)); if(g.length) grupoPizarra(titulo,g.map(t=>itemPizarra(t.tarea,`${t.id}, ${nombreAgente(t.responsable)}${t.estado==='cancelada'?', cancelada':''}`,ACTIVAS.includes(t.estado)?boton(t):null))); });
+  if(!listaPizarra.children.length) listaPizarra.append(vacio('La pizarra está vacía. Cuando pidas una tarea, aparecerá aquí.'));
+  document.getElementById('p-resumen').textContent=ejecucion.length?`${ejecucion.length} en ejecución ahora.`:'Nada en ejecución ahora.';
+  const terminadas=tareas.filter(t=>['hecha','cancelada'].includes(t.estado)).length;
+  btnLimpiar.textContent=terminadas?`Limpiar terminadas (${terminadas})`:'Limpiar terminadas'; btnLimpiar.disabled=DEMO||!terminadas;
+  btnBandeja.disabled=DEMO||[...(datos.chat?.ocupados||[]),...(datos.chat?.fila||[])].includes('jefe');
+}
+const btnBandeja=document.getElementById('btn-bandeja');
+const ORDEN_BANDEJA='Revisa la bandeja: pídele a encargado-correo los correos de hoy con solicitudes, a encargado-teams los chats y el Planner de Teams de hoy y a monitor-hubspot los tickets abiertos, sin repetir lo que ya esté en el tablero. Regístralas en el tablero y dime por cada una quién la pide, a qué agente va y qué haría. Las clonaciones delégalas directamente; para cualquier otro cambio, espera mi confirmación aquí.';
+btnBandeja.onclick=()=>{ if(btnBandeja.disabled) return; seleccionar('jefe'); chatTexto.value=ORDEN_BANDEJA; document.getElementById('c-form').requestSubmit(); };
+function abrirPizarra(){ seleccionar(null); panelEntregas.hidden=true; pizarraMensaje.textContent=''; pintarPizarra(); panelPizarra.hidden=false; document.getElementById('p-cerrar').focus({preventScroll:true}); }
+btnLimpiar.onclick=async()=>{
+  btnLimpiar.disabled=true;
+  try{ const r=await fetch('/tablero/limpiar',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}); const d=await r.json(); if(!r.ok) throw 0; await consultar(); pizarraMensaje.textContent=`Guardé ${d.archivadas} ${d.archivadas===1?'tarea':'tareas'} en el archivo.`; }
+  catch{ pizarraMensaje.textContent='No se pudo limpiar. Revisa que la ventana de la oficina siga abierta.'; btnLimpiar.disabled=false; }
+};
+document.getElementById('btn-pizarra').onclick=abrirPizarra;
+document.getElementById('p-cerrar').onclick=()=>{ panelPizarra.hidden=true; document.getElementById('btn-pizarra').focus(); };
+
+/* Entregas */
+const panelEntregas=document.getElementById('entregas'), listaEntregas=document.getElementById('e-lista'), insignia=document.getElementById('insignia'), btnEntregas=document.getElementById('btn-entregas');
+function vistas(){ try{ return new Set(JSON.parse(localStorage.getItem('oficina-vistas')||'[]')); }catch{ return new Set(); } }
+function marcarVistas(){ try{ localStorage.setItem('oficina-vistas',JSON.stringify((datos.entregas||[]).map(e=>e.id))); }catch{} actualizarInsignia(); }
+function actualizarInsignia(){ const v=vistas(), n=(datos.entregas||[]).filter(e=>!v.has(e.id)).length; insignia.textContent=n; insignia.hidden=!n; btnEntregas.setAttribute('aria-label',n?`Entregas, ${n} sin ver`:'Entregas'); }
+function enlace(nombre,formato,texto,clase){ const a=document.createElement('a'); a.className='descarga '+clase; a.href=`/archivo/${encodeURIComponent(nombre)}?formato=${formato}`; a.textContent=texto; return a; }
+function pintarEntregas(){
+  const lista=datos.entregas||[], abajo=listaEntregas.scrollHeight-listaEntregas.scrollTop-listaEntregas.clientHeight<40;
+  listaEntregas.replaceChildren();
+  if(!lista.length) listaEntregas.append(vacio('Todavía no hay entregas. Cuando Jefe termine un pedido, la respuesta aparecerá aquí.'));
+  lista.forEach(e=>{
+    const d=document.createElement('article'); d.className='msg';
+    const t=document.createElement('strong'); t.textContent=e.titulo;
+    const s=document.createElement('small'); s.textContent=`${porId[e.agente]?.nombre||e.agente}, ${e.fecha}`;
+    const c=document.createElement('div'); c.className='texto'; c.textContent=e.texto;
+    d.append(t,s,c);
+    e.adjuntos.forEach(n=>{ const b=document.createElement('div'); b.className='descargas'; const l=document.createElement('b'); l.textContent=n.replace(/\.csv$/i,''); b.append(l,enlace(n,'xlsx','Descargar Excel',''),enlace(n,'csv','Descargar CSV','otra')); d.append(b); });
+    e.faltantes.forEach(n=>{ const p=document.createElement('small'); p.textContent=`No se encontró el archivo ${n}.`; d.append(p); });
+    listaEntregas.append(d);
+  });
+  if(abajo) listaEntregas.scrollTop=listaEntregas.scrollHeight;
+  if(panelEntregas.hidden) actualizarInsignia(); else marcarVistas();
+}
+btnEntregas.onclick=()=>{ seleccionar(null); panelPizarra.hidden=true; panelEntregas.hidden=false; listaEntregas.scrollTop=listaEntregas.scrollHeight; marcarVistas(); document.getElementById('e-cerrar').focus({preventScroll:true}); };
+document.getElementById('e-cerrar').onclick=()=>{ panelEntregas.hidden=true; btnEntregas.focus(); };
+
+/* Sobre que viaja al jefe cuando hay novedad en la bitácora */
+const sobres=[];
+function lanzarSobre(idAgente){
+  const a=porId[idAgente]; if(!a||a.id==='jefe'||!MOV) return;
+  sobres.push({m:caja(.55,.05,.38,0xffffff,a.x,3,a.z),a:new THREE.Vector3(a.x,2.6,a.z),b:new THREE.Vector3(0,2.6,-3.3),t:0});
+}
+async function consultar(){
+  try{
+    if(DEMO) datos=EJEMPLO;
+    else { const r=await fetch('/estado',{cache:'no-store'}); if(!r.ok) throw 0; datos=await r.json(); }
+    avisar('');
+    const f=JSON.stringify(datos);
+    if(f!==firma){ firma=f; aplicar(); }
+    cargarChat();
+    const u=datos.bitacora.at(-1), k=u?JSON.stringify(u):null;
+    if(!primera&&k&&k!==ultima) lanzarSobre(AGENTES.find(a=>(u.agente||'').includes(a.id))?.id);
+    ultima=k; primera=false;
+  }catch{ avisar('No se pudo leer el tablero. Abre de nuevo ver-oficina.cmd.'); }
+}
+
+/* Clic en la maqueta */
+const rayo=new THREE.Raycaster(), p0={x:0,y:0};
+lienzo.addEventListener('pointerdown',e=>{p0.x=e.clientX;p0.y=e.clientY;});
+lienzo.addEventListener('pointerup',e=>{
+  if(Math.hypot(e.clientX-p0.x,e.clientY-p0.y)>5) return;
+  rayo.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1),cam);
+  const h=rayo.intersectObjects([tabMesh,...AGENTES.map(a=>a.g)],true)[0];
+  if(h?.object===tabMesh){ abrirPizarra(); return; }
+  panelPizarra.hidden=true;
+  seleccionar(h?h.object.userData.agente:null);
+});
+lienzo.addEventListener('pointermove',e=>{
+  if(e.buttons) return;
+  rayo.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1),cam);
+  lienzo.style.cursor=rayo.intersectObjects([tabMesh,...AGENTES.map(a=>a.g)],true).length?'pointer':'';
+});
+
+/* Tamaño y animación */
+function ajustar(){
+  const w=innerWidth,h=innerHeight,asp=w/h,alto=Math.max(11.8,16.6/asp);
+  cam.left=-alto*asp;cam.right=alto*asp;cam.top=alto;cam.bottom=-alto;cam.updateProjectionMatrix(); render.setSize(w,h,false);
+}
+addEventListener('resize',ajustar); ajustar();
+cam.zoom=MOV?.86:1; cam.updateProjectionMatrix();
+const reloj=new THREE.Clock(); let inicio=0;
+function animar(){
+  const dt=reloj.getDelta(), t=MOV?reloj.elapsedTime:0;
+  if(MOV&&inicio<1){ inicio=Math.min(1,inicio+dt/1.1); cam.zoom=.86+.14*(1-(1-inicio)**3); cam.updateProjectionMatrix(); }
+  ctrl.update();
+  const w=innerWidth,h=innerHeight;
+  AGENTES.forEach((a,n)=>{
+    const f=t+n*1.7; let bi=-.95,bd=-.95,cx=.08,cy=0,pausa=null;
+    a.cuerpo.position.set(0,.8,-1); a.cuerpo.rotation.x=0; a.silla.rotation.x=0; a.piernas.forEach(p=>p.muslo.visible=false);
+    if(a.estado==='trabajando'){ bi=-1.15+Math.sin(f*15)*.13; bd=-1.15-Math.sin(f*15)*.13; cx=.2+Math.sin(f*2)*.03; }
+    else if(a.estado==='coordinando'){ cy=Math.sin(f*.9)*.55; bd=-.95+Math.sin(f*2.2)*.2; }
+    else if(a.estado==='espera'){ bd=-2.95+Math.sin(f*6)*.22; cy=.2; }
+    else if(a.estado==='bloqueado'){ bi=bd=-.25; cx=.5; }
+    else if(a.estado==='pendiente'){ cy=Math.sin(f*.7)*.3; }
+    else {
+      // Libre: alterna reels, balancearse en la silla y, algunos, sentadillas como pausa activa.
+      const turnos=n%3===1?['reels','silla','sentadillas','reels']:['reels','silla'];
+      pausa=turnos[Math.floor((f+n*2.3)/11)%turnos.length];
+      if(pausa==='reels'){
+        const pos=f/(2.6+n*.41), k=Math.floor(pos), frac=pos-k;
+        a.cuerpo.position.y=.8+(k%5===0&&frac<.3?Math.abs(Math.sin(f*22))*.045:Math.sin(f*1.3)*.012);
+        bi=-1.2; bd=-1.2-(frac<.1?Math.sin(frac/.1*Math.PI)*.22:0); cx=.42;
+        a.telM.map=REELS[(k+n)%REELS.length];
+      } else if(pausa==='silla'){
+        const vaiven=Math.sin(f*1.7)*.17;
+        a.silla.rotation.x=vaiven; a.cuerpo.rotation.x=vaiven; bi=bd=-.3; cx=-.08;
+      } else {
+        const alto=.98-.5*(Math.sin(f*3)+1)/2, angulo=Math.acos(Math.min(.98,alto));
+        a.cuerpo.position.set(0,alto,-2.3); bi=bd=-1.5; cx=0;
+        a.piernas.forEach(p=>{ p.muslo.visible=true; p.muslo.rotation.x=-angulo; p.rodilla.rotation.x=2*angulo; });
+      }
+    }
+    a.tel.visible=pausa==='reels'; a.bi.rotation.z=pausa==='reels'?.42:0; a.bd.rotation.z=pausa==='reels'?-.42:0;
+    a.bi.rotation.x=bi; a.bd.rotation.x=bd; a.cabeza.rotation.x=cx; a.cabeza.rotation.y=cy;
+    a.luz.rotation.y=t*1.2; a.luz.position.y=3.25+Math.sin(f*1.8)*.05;
+    const pulso=a.estado==='bloqueado'||a.estado==='espera'; a.luz.scale.setScalar(pulso?1.15+Math.sin(f*6)*.3:1);
+    a.ancla.set(a.x,3.3,a.z+(a.giro?1:-1)).project(cam);
+    a.et.style.transform=`translate(${(a.ancla.x+1)/2*w}px,${(1-a.ancla.y)/2*h}px) translate(-50%,-100%)`;
+  });
+  for(let i=sobres.length-1;i>=0;i--){ const s=sobres[i]; s.t+=dt/1.3; const k=Math.min(1,s.t); s.m.position.lerpVectors(s.a,s.b,k); s.m.position.y+=Math.sin(k*Math.PI)*2.4; s.m.rotation.y=k*6; if(k>=1){escena.remove(s.m); sobres.splice(i,1);} }
+  render.render(escena,cam); requestAnimationFrame(animar);
+}
+dibujarTablero([]);
+await consultar(); document.fonts?.ready.then(()=>dibujarTablero(datos.tareas));
+if(!DEMO) setInterval(consultar,3000);
+animar();
+window.__oficina={lanzarSobre};
+</script>
+</body>
+</html>
