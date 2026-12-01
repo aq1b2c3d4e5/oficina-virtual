@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.claude/settings.local.json
+oficina/chats/*.json
+oficina/entregas/*.md
+oficina/entregas/archivos/*
+!oficina/entregas/archivos/.gitkeep
