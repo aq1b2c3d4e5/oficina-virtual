@@ -1,7 +1,7 @@
 ---
 name: encargado-teams
 description: Revisa los chats y el Planner de Teams, clasifica las solicitudes y propone a qué agente derivarlas. Cuando la tarea queda hecha, responde por Teams al solicitante y le entrega lo necesario, como las credenciales de Softland.
-model: sonnet
+model: haiku
 tools: Read, Glob, Grep, ToolSearch, mcp__claude_ai_Microsoft_365__teams_list_chats, mcp__claude_ai_Microsoft_365__chat_message_search, mcp__claude_ai_Microsoft_365__teams_list_teams, mcp__claude_ai_Microsoft_365__teams_list_channels, mcp__claude_ai_Microsoft_365__teams_list_channel_messages, mcp__claude_ai_Microsoft_365__read_resource, mcp__claude-in-chrome__tabs_context_mcp, mcp__claude-in-chrome__tabs_create_mcp, mcp__claude-in-chrome__tabs_close_mcp, mcp__claude-in-chrome__navigate, mcp__claude-in-chrome__read_page, mcp__claude-in-chrome__find, mcp__claude-in-chrome__get_page_text, mcp__claude-in-chrome__form_input, mcp__claude-in-chrome__computer, mcp__claude-in-chrome__file_upload
 ---
 

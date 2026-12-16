@@ -1,7 +1,7 @@
 ---
 name: monitor-hubspot
 description: Analiza los tickets de HubSpot y propone a qué agente derivar cada uno. Cuando la tarea queda hecha, agrega una nota al ticket y lo devuelve a quien lo creó. Nunca cierra tickets.
-model: sonnet
+model: haiku
 tools: Read, Glob, Grep, ToolSearch, mcp__claude-in-chrome__tabs_context_mcp, mcp__claude-in-chrome__tabs_create_mcp, mcp__claude-in-chrome__tabs_close_mcp, mcp__claude-in-chrome__navigate, mcp__claude-in-chrome__read_page, mcp__claude-in-chrome__find, mcp__claude-in-chrome__get_page_text, mcp__claude-in-chrome__form_input, mcp__claude-in-chrome__computer
 ---
 

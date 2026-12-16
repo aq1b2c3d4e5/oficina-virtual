@@ -38,6 +38,14 @@ MAX_FILA = 8
 MAX_SALTOS = 3
 MAX_TURNOS = 12  # Una conversación larga se reprocesa entera en cada mensaje.
 TRABAJADORES = 2  # Cada agente consume memoria; el equipo tiene poca disponible.
+# Lo único que cada agente puede ejecutar con PowerShell: su script y, en Moodle, solo los comandos de su área.
+_LECTURA_MOODLE = ["curso", "buscar", "contenido"]
+COMANDOS_DE = {
+    "operador-softland": ["softland.py"],
+    "operador-alumnos": [f"moodle.py {c}" for c in _LECTURA_MOODLE + ["usuario", "matriculados", "cargar", "crear", "matricular", "reactivar", "restablecer"]],
+    "operador-clonacion": [f"moodle.py {c}" for c in _LECTURA_MOODLE + ["clonar", "importar", "comparar"]],
+    "encargado-excel": [f"moodle.py {c}" for c in _LECTURA_MOODLE + ["verificar"]],
+}
 
 cerrojo = threading.Lock()
 hay_trabajo = threading.Condition(cerrojo)
@@ -59,7 +67,7 @@ def herramientas_de(agente):
         if h.startswith("Agent("):
             salida.append("Agent")
         elif h == "PowerShell":
-            salida.append("PowerShell(python -I herramientas/softland.py *)")
+            salida += [f"PowerShell(python -I herramientas/{c} *)" for c in COMANDOS_DE.get(agente, [])]
         elif h not in ("Edit", "Write"):
             salida.append(h)
     return salida

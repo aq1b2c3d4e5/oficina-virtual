@@ -5,10 +5,11 @@ No guardar aquí contraseñas, tokens ni API keys.
 ## Moodle
 - URL: https://campus.escueladecomercio.cl
 - Búsqueda de administración: https://campus.escueladecomercio.cl/admin/search.php
+- API (web services): `herramientas/moodle.py`. El token está en la variable de entorno de usuario de Windows `MOODLE_TOKEN`, nunca en este archivo. Usuarios = RUT sin puntos ni guion; roles: 5 estudiante, 3 profesor editor, 4 profesor sin edición.
 - Atajos (reemplaza ID o CMID): buscar curso `/course/search.php?q=TEXTO`; curso `/course/view.php?id=ID`; categorías del banco `/question/bank/managecategories/category.php?courseid=ID`; editar actividad `/course/modedit.php?update=CMID&return=1`.
 
 ## Excel de seguimiento
-- Ruta o enlace del archivo: <enlace al Excel de seguimiento en SharePoint>
+- Ruta o enlace del archivo: https://educcs.sharepoint.com/:x:/s/DireccindeDesarrolloAcadmico/IQBpBYXmaJ2iTZVVtieMVRwTAefDnyEh10c6yPBLfULVBpA?e=8GcOSr
 - Archivo: Secciones 2025 - 2026.xlsx (Campus Virtual/Maestros 2025/Planificación 2025)
 - URI Microsoft 365: file:///b!XD4GOnwVBUutIeTTvdtfjbogO5Suk61IsBl2LGPwsPe8ZpoP1fyhT7UKpDm_c_i2/01KWAGQPLJAWC6M2E5UJGZKVNWE6GFKHAT
 - Copia sincronizada: C:\Users\Emartinez\OneDrive - Escuela de Comercio\Dirección de Desarrollo Académico - Campus Virtual\Maestros 2025\Planificación 2025\Secciones 2025 - 2026.xlsx (archivo compartido y en uso; no escribir sobre esta copia)
@@ -22,10 +23,10 @@ No guardar aquí contraseñas, tokens ni API keys.
 
 ## SharePoint
 - Las evaluaciones están en `Asignaturas 2026/<período>/<código>/05 Recursos aula final/<semana>/04 Evaluaciones/` (patrón observado, por ejemplo 2026-4/ESP159).
-- Carpeta Asignaturas 2026: <enlace al Excel de seguimiento en SharePoint>
+- Carpeta Asignaturas 2026: https://educcs.sharepoint.com/sites/DireccindeDesarrolloAcadmico-DiseoIntruccional/Documentos%20compartidos/Forms/AllItems.aspx?id=%2Fsites%2FDireccindeDesarrolloAcadmico%2DDiseoIntruccional%2FDocumentos%20compartidos%2FProyecto%20asignaturas%202026%2FProyectos%202026%2FAsignaturas%202026&viewid=e15d9d2b%2D7877%2D4d84%2Dac30%2Db30911b82165
 
 ## Correo
-- Firma: PENDIENTE
+- Firma: Outlook la agrega sola (está configurada como firma predeterminada). No escribas firma en el texto del correo.
 
 ## Teams
 - Teams Web: https://teams.microsoft.com/v2/
@@ -35,7 +36,6 @@ No guardar aquí contraseñas, tokens ni API keys.
 
 ## HubSpot
 - URL de la vista de tickets: https://app.hubspot.com/contacts/43992996/objects/0-5/views/70403760/list
-
 ## Plataformas externas
 - Softland: https://www.softlandtraining.cl/home/institucion/ebd5df47-8366-41ed-9543-c1ec20f8ab39
 - Límite de alumnos en Softland: el que muestre la página de la institución (700 al 2026-11-09).

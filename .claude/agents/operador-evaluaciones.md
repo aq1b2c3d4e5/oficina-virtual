@@ -1,7 +1,7 @@
 ---
 name: operador-evaluaciones
 description: Revisa y arregla evaluaciones que ya están en Moodle. Usar para errores en preguntas, fechas, intentos, configuración, botones de entrega o Klarway.
-model: sonnet
+model: opus
 tools: Read, Glob, Grep, ToolSearch, mcp__claude_ai_Microsoft_365__read_resource, mcp__claude_ai_Microsoft_365__sharepoint_search, mcp__claude_ai_Microsoft_365__sharepoint_folder_search, mcp__claude-in-chrome__tabs_context_mcp, mcp__claude-in-chrome__tabs_create_mcp, mcp__claude-in-chrome__tabs_close_mcp, mcp__claude-in-chrome__navigate, mcp__claude-in-chrome__read_page, mcp__claude-in-chrome__find, mcp__claude-in-chrome__get_page_text, mcp__claude-in-chrome__form_input, mcp__claude-in-chrome__computer, mcp__claude-in-chrome__file_upload
 ---
 
